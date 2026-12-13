@@ -4,21 +4,34 @@
 
 ## Android runtime — early development
 
-The Android app now has a native C++ runtime connected through JNI:
-- Lua 5.4 is fetched and compiled as a native static library during the Android build.
+The Android app includes a native C++ runtime connected through JNI:
+- Lua 5.4 is fetched from its official Git repository and compiled as a native static library.
 - Android renders through `ANativeWindow`.
-- The runtime loads the bundled `app/src/main/assets/main.lua`.
+- The runtime can run the bundled demo or open an external `.luna` package.
 - Lifecycle callbacks: `luna.load()`, `luna.update(dt)`, and `luna.draw()`.
 - Initial drawing API: `luna.graphics.clear(r,g,b,a)`, `setColor(r,g,b,a)`, and `rectangle("fill", x,y,w,h)`.
-- A small animated Lua demo is included.
 
-This is an early runtime integration, not a verified release. The Android build has not yet been confirmed by a successful CI run.
+## .luna package format
+
+A `.luna` game is a ZIP archive renamed with the `.luna` extension. It must contain `main.lua` at its root. Lua modules can be placed in subfolders and loaded with `require`.
+
+```text
+MiJuego.luna
+├── main.lua
+├── scripts/
+│   └── player.lua
+└── assets/
+    ├── player.png
+    └── music.ogg
+```
+
+Use the **ABRIR JUEGO .LUNA** button to select a package through Android's document picker. The runtime extracts it into the app's private cache and checks entry paths, archive size, expanded size, and file count before loading it.
 
 ## Current limitations
 
-- The Android build currently runs the bundled demo script; selecting external games is not implemented yet.
-- ZIP-backed `.luna` package loading is not implemented.
-- Image, audio, font, keyboard, and touch input APIs are not implemented.
+- External packages can currently run Lua scripts, but the image, audio, font, keyboard, and touch APIs are not implemented.
+- The current graphics API supports clearing the screen and filled rectangles.
+- Package loading and the Android build still require a successful CI build and device testing.
 - Desktop SDL2 runner remains a separate development target.
 
 ## Game lifecycle
@@ -39,30 +52,9 @@ function luna.draw()
 end
 ```
 
-## Planned .luna package format
-
-A `.luna` game will be a ZIP archive renamed with the `.luna` extension. It will contain game scripts and assets, with `main.lua` at the archive root. It will **not** contain the engine source code.
-
-```text
-MiJuego.luna
-├── main.lua
-├── scripts/
-│   └── player.lua
-└── assets/
-    ├── player.png
-    └── music.ogg
-```
-
 ## Build
 
-Android debug APK builds are configured in GitHub Actions. Open the Actions tab and download the `LUNA2D-Android-debug` artifact after a successful run.
-
-## Roadmap
-
-1. Validate and stabilize the Android C++/Lua runtime.
-2. Add ZIP-backed `.luna` package loading and a game file picker.
-3. Add drawing primitives, images, text, touch input, and audio.
-4. Add desktop runtime parity and standalone game export.
+Android debug APK builds are configured in GitHub Actions. Download the `LUNA2D-Android-debug` artifact from a successful run.
 
 ## License
 
