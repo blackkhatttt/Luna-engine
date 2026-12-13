@@ -1,17 +1,17 @@
 # Luna Engine
 
-**Luna Engine** is a small C++ and Lua game runtime. It is designed for Android first and follows a simple, code-first workflow inspired by LÖVE.
+**Luna Engine** is a small C++ and Lua game runtime, designed Android-first with a simple, code-first workflow inspired by LÖVE.
 
-## Current status
+## Current status — 0.1.0 foundation
 
-This repository contains the first runtime foundation:
-- SDL2 window and event loop.
+This repository currently contains:
+- SDL2 window and event loop for desktop development.
 - Embedded Lua 5.4 interpreter.
-- Lua callbacks: `luna.load()`, `luna.update(dt)`, and `luna.draw()`.
+- Lifecycle callbacks: `luna.load()`, `luna.update(dt)`, and `luna.draw()`.
 - Initial drawing API: `luna.graphics.clear()`, `setColor()`, and `rectangle()`.
-- A documented `.luna` game-package format.
+- A HelloWorld sample.
 
-The current CMake target is a desktop development runner. The Android application wrapper and APK workflow are the next milestone; this repository does not claim to produce an Android APK yet.
+**Not implemented yet:** Android APK wrapper, compressed `.luna` archive reading, image/audio APIs, and standalone game export. The current runner opens an extracted game folder. These are planned milestones, not working features yet.
 
 ## Build (desktop development)
 
@@ -25,51 +25,48 @@ cmake --build build --config Release
 
 On Windows, run `build\Release\luna.exe examples/HelloWorld`.
 
-## Run a game
-
-Pass either a game folder or a `.luna` archive:
-
-```sh
-luna examples/HelloWorld
-luna MyGame.luna
-```
-
-A game must contain `main.lua` at its root.
-
 ## Game lifecycle
 
 ```lua
 function luna.load()
-    -- Initialize the game.
+    x = 80
 end
 
 function luna.update(dt)
-    -- Update game state. dt is elapsed seconds.
+    x = x + 35 * dt
 end
 
 function luna.draw()
     luna.graphics.clear(0.08, 0.09, 0.14, 1)
     luna.graphics.setColor(0.35, 0.8, 1, 1)
-    luna.graphics.rectangle("fill", 80, 80, 240, 100)
+    luna.graphics.rectangle("fill", x, 80, 240, 100)
 end
 ```
 
-## .luna package
+## Planned .luna package format
 
-A `.luna` file is a ZIP archive renamed with the `.luna` extension. Put `main.lua` and every game source/resource file at the archive root or in subfolders. Do not include the Luna Engine source code.
+A `.luna` game will be a ZIP archive renamed with the `.luna` extension. It will contain all game scripts and assets, with `main.lua` at the archive root. It will **not** contain the Luna Engine source code.
 
-Example:
+Example package contents:
+
 ```
-MyGame/
-  main.lua
-  scripts/
-    player.lua
-  assets/
-    icon.png
-    music.ogg
+main.lua
+scripts/
+  player.lua
+assets/
+  icon.png
+  music.ogg
 ```
 
-Create a ZIP from the *contents* of `MyGame`, then rename the ZIP to `MyGame.luna`. The package reader in this first foundation supports Lua source loading from the archive; resource APIs will be added in later versions.
+The archive reader and resource-loading API are planned for a subsequent milestone.
+
+## Roadmap
+
+1. Stabilize the C++/Lua runtime and desktop test runner.
+2. Add ZIP-backed `.luna` package loading.
+3. Add graphics, input, audio, and filesystem APIs.
+4. Add the Android app wrapper and GitHub Actions APK build.
+5. Add standalone game export.
 
 ## License
 
