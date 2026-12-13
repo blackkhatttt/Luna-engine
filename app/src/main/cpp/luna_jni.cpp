@@ -4,7 +4,9 @@
 #include <android/native_window.h>
 #include <android/native_window_jni.h>
 #include <android/log.h>
-#include <lua.hpp>
+#include <lua.h>
+#include <lauxlib.h>
+#include <lualib.h>
 #include <algorithm>
 #include <cstdint>
 #include <fstream>
