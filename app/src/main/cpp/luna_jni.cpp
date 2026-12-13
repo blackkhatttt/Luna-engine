@@ -7,6 +7,8 @@
 #include <lua.hpp>
 #include <algorithm>
 #include <cstdint>
+#include <fstream>
+#include <iterator>
 #include <string>
 
 #define LOGE(...) __android_log_print(ANDROID_LOG_ERROR, "LUNA2D", __VA_ARGS__)
@@ -64,23 +66,56 @@ static bool loadAsset(AAssetManager* mgr,const char* name,std::string& out) {
     int read=AAsset_read(a,out.data(),n); AAsset_close(a);
     return read==(int)n;
 }
+static bool loadGameScript(const std::string& dir,std::string& script) {
+    std::ifstream file(dir+"/main.lua",std::ios::binary);
+    if(!file) return false;
+    script.assign(std::istreambuf_iterator<char>(file),std::istreambuf_iterator<char>());
+    return !script.empty();
+}
 extern "C" JNIEXPORT jboolean JNICALL
-Java_com_lunaengine_app_LunaSurface_nativeStart(JNIEnv* env,jclass,jobject surface,jobject assets) {
+Java_com_lunaengine_app_LunaSurface_nativeStart(JNIEnv* env,jclass,jobject surface,jobject assets,jstring gameDirectory) {
     if(gLua){lua_close(gLua);gLua=nullptr;}
     if(gWindow){ANativeWindow_release(gWindow);gWindow=nullptr;}
     gWindow=ANativeWindow_fromSurface(env,surface);
     AAssetManager* mgr=AAssetManager_fromJava(env,assets);
     if(!gWindow||!mgr) return JNI_FALSE;
+
+    std::string dir;
+    if(gameDirectory) {
+        const char* chars=env->GetStringUTFChars(gameDirectory,nullptr);
+        if(chars){dir=chars;env->ReleaseStringUTFChars(gameDirectory,chars);}
+    }
     std::string script;
-    if(!loadAsset(mgr,"main.lua",script)){LOGE("No se encontro main.lua.");return JNI_FALSE;}
-    gLua=luaL_newstate(); luaL_openlibs(gLua); registerApi(gLua);
+    bool externalGame=!dir.empty();
+    if(externalGame ? !loadGameScript(dir,script) : !loadAsset(mgr,"main.lua",script)) {
+        LOGE("No se pudo abrir main.lua del juego.");
+        return JNI_FALSE;
+    }
+
+    gLua=luaL_newstate();
+    if(!gLua) return JNI_FALSE;
+    luaL_openlibs(gLua);
+    registerApi(gLua);
+    if(externalGame) {
+        lua_getglobal(gLua,"package");
+        lua_getfield(gLua,-1,"path");
+        const char* oldPath=lua_tostring(gLua,-1);
+        std::string path=dir+"/?.lua;"+dir+"/?/init.lua;";
+        if(oldPath) path+=oldPath;
+        lua_pop(gLua,1);
+        lua_pushlstring(gLua,path.data(),path.size());
+        lua_setfield(gLua,-2,"path");
+        lua_pop(gLua,1);
+    }
     if(luaL_loadbuffer(gLua,script.data(),script.size(),"main.lua")!=LUA_OK ||
-       lua_pcall(gLua,0,0,0)!=LUA_OK){
-        LOGE("Lua: %s",lua_tostring(gLua,-1));lua_close(gLua);gLua=nullptr;return JNI_FALSE;
+       lua_pcall(gLua,0,0,0)!=LUA_OK) {
+        LOGE("Lua: %s",lua_tostring(gLua,-1));
+        lua_close(gLua);gLua=nullptr;return JNI_FALSE;
     }
     lua_getglobal(gLua,"luna");lua_getfield(gLua,-1,"load");
     if(lua_isfunction(gLua,-1)&&lua_pcall(gLua,0,0,0)!=LUA_OK) LOGE("luna.load: %s",lua_tostring(gLua,-1));
-    lua_settop(gLua,0);return JNI_TRUE;
+    lua_settop(gLua,0);
+    return JNI_TRUE;
 }
 extern "C" JNIEXPORT void JNICALL
 Java_com_lunaengine_app_LunaSurface_nativeFrame(JNIEnv*,jclass,jfloat dt) {
